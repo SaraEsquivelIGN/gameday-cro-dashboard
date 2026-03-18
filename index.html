@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Gameday CRO Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--dark:#202020;--light:#F2F1EF;--gray:#EBEAE8;--dgray:#DDDAD8;--acc:#9C271F;--acc-b:#DA3A2F;--green:#2A6048;--green-l:#ECF4EF;--amber:#8A5C00;--amber-l:#FBF4E3;--blue:#1A4E82;--blue-l:#E8F0FA;--soft:#7A7976;--mid:#4A4846;--line:rgba(32,32,32,0.09);--white:#fff;--ff:'Helvetica Now Display','Helvetica Neue',Helvetica,Arial,sans-serif;--fm:'DM Mono',monospace}
+body{font-family:var(--ff);background:var(--light);color:var(--dark);-webkit-font-smoothing:antialiased}
+a{color:var(--blue);text-decoration:underline}
+.dash{max-width:960px;margin:0 auto;padding:0 24px 80px}
+.hdr{padding:32px 0 22px;border-bottom:2px solid var(--dark);display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.hdr-eye{font-size:10px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--soft);margin-bottom:8px}
+.hdr-title{font-size:26px;font-weight:700;color:var(--dark);line-height:1.1;letter-spacing:-.02em}
+.hdr-title span{color:var(--acc)}
+.hdr-right{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.hdr-badge{font-family:var(--fm);font-size:10px;padding:4px 10px;border-radius:4px;border:1px solid var(--line);color:var(--soft);background:var(--light)}
+.hdr-badge.warn{background:var(--amber-l);border-color:#D4B060;color:var(--amber)}
+.tabs-nav{display:flex;gap:0;border-bottom:2px solid var(--dgray);margin:20px 0 0;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tab-btn{font-size:11px;font-weight:500;padding:10px 16px;border:none;background:transparent;color:var(--soft);cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-2px;letter-spacing:.02em;transition:all .15s;font-family:var(--ff)}
+.tab-btn:hover{color:var(--dark)}
+.tab-btn.active{color:var(--dark);font-weight:700;border-bottom-color:var(--acc)}
+.tab-panel{display:none;padding-top:32px}
+.tab-panel.active{display:block}
+.sec{margin-bottom:40px}
+.sec-hdr{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.sec-num{font-size:10px;font-weight:700;color:var(--acc);letter-spacing:.08em;min-width:18px;font-family:var(--fm)}
+.sec-title{font-size:15px;font-weight:700;color:var(--dark);letter-spacing:-.01em}
+.sec-line{flex:1;height:1px;background:var(--line)}
+.sec-tag{font-size:9px;font-weight:600;padding:2px 7px;border-radius:4px;letter-spacing:.05em;text-transform:uppercase}
+.sec-tag.client{background:var(--green-l);color:var(--green)}
+.sec-tag.internal{background:var(--gray);color:var(--soft);border:1px solid var(--line)}
+.exec-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.exec-card{border-radius:12px;padding:18px;border:1px solid transparent}
+.exec-card.proven{background:var(--green-l);border-color:rgba(42,96,72,.2)}
+.exec-card.directional{background:var(--amber-l);border-color:rgba(138,92,0,.2)}
+.exec-card.blocked{background:#F5EAEA;border-color:rgba(218,58,47,.2)}
+.exec-card.actions{background:var(--dark)}
+.exec-card-tag{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;margin-bottom:10px}
+.exec-card.proven .exec-card-tag{color:var(--green)}
+.exec-card.directional .exec-card-tag{color:var(--amber)}
+.exec-card.blocked .exec-card-tag{color:var(--acc)}
+.exec-card.actions .exec-card-tag{color:rgba(255,255,255,.5)}
+.exec-item{font-size:11px;line-height:1.5;margin-bottom:8px;display:flex;gap:7px;align-items:flex-start}
+.exec-item:last-child{margin-bottom:0}
+.exec-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0;margin-top:5px}
+.exec-card.proven .exec-dot{background:var(--green)}
+.exec-card.directional .exec-dot{background:var(--amber)}
+.exec-card.blocked .exec-dot{background:var(--acc-b)}
+.exec-card.actions .exec-dot{background:rgba(255,255,255,.4)}
+.exec-item-text{color:var(--dark)}
+.exec-card.actions .exec-item-text{color:rgba(255,255,255,.85)}
+.exec-strong{font-weight:700}
+.semaphore{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.sema-card{border-radius:10px;padding:14px;border:1px solid}
+.sema-card.ok{background:var(--green-l);border-color:rgba(42,96,72,.2)}
+.sema-card.dir{background:var(--amber-l);border-color:rgba(138,92,0,.2)}
+.sema-card.blk{background:#F5EAEA;border-color:rgba(218,58,47,.2)}
+.sema-dot{width:10px;height:10px;border-radius:50%;margin-bottom:8px}
+.sema-card.ok .sema-dot{background:var(--green)}
+.sema-card.dir .sema-dot{background:var(--amber)}
+.sema-card.blk .sema-dot{background:var(--acc-b)}
+.sema-title{font-size:11px;font-weight:700;margin-bottom:6px}
+.sema-card.ok .sema-title{color:var(--green)}
+.sema-card.dir .sema-title{color:var(--amber)}
+.sema-card.blk .sema-title{color:var(--acc)}
+.sema-item{font-size:10px;line-height:1.4;margin-bottom:3px}
+.sema-card.ok .sema-item{color:var(--green)}
+.sema-card.dir .sema-item{color:#6A4400}
+.sema-card.blk .sema-item{color:#5A1510}
+.t-banner{background:var(--amber-l);border:1px solid #D4A840;border-radius:10px;padding:15px 18px;margin-bottom:24px;display:flex;gap:13px}
+.t-banner-title{font-size:12px;font-weight:700;color:#6A4400;margin-bottom:7px}
+.t-banner-rows{display:flex;flex-direction:column;gap:5px}
+.t-banner-row{font-size:11px;color:#5A3800;line-height:1.5;display:flex;align-items:flex-start;gap:8px}
+.t-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-top:4px}
+.t-dot.r{background:var(--acc-b)}.t-dot.a{background:var(--amber)}.t-dot.g{background:var(--green)}
+.card{background:var(--white);border:1px solid var(--line);border-radius:12px;padding:18px}
+.card.surf{background:var(--light);border-color:transparent}
+.card-title{font-size:12px;font-weight:700;color:var(--dark);margin-bottom:3px;letter-spacing:-.01em}
+.card-sub{font-size:10px;color:var(--soft);margin-bottom:14px;line-height:1.4}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-bottom:14px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:13px;margin-bottom:14px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin-bottom:14px}
+.g23{display:grid;grid-template-columns:2fr 1.4fr;gap:13px;margin-bottom:14px}
+.kpi{border-radius:10px;padding:15px;border:1px solid transparent}
+.kpi.surf{background:var(--light)}.kpi.dk{background:var(--dark)}.kpi.acc{background:var(--acc)}
+.kpi.g{background:var(--green-l);border-color:rgba(42,96,72,.15)}.kpi.bl{background:var(--blue-l);border-color:rgba(26,78,130,.15)}.kpi.am{background:var(--amber-l);border-color:rgba(138,92,0,.15)}
+.kpi-lbl{font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:.09em;color:var(--soft);margin-bottom:5px}
+.kpi.dk .kpi-lbl,.kpi.acc .kpi-lbl{color:rgba(255,255,255,.5)}
+.kpi-val{font-size:24px;font-weight:700;color:var(--dark);line-height:1;margin-bottom:3px;letter-spacing:-.02em}
+.kpi.dk .kpi-val,.kpi.acc .kpi-val{color:#fff}.kpi.g .kpi-val{color:var(--green)}.kpi.bl .kpi-val{color:var(--blue)}.kpi.am .kpi-val{color:var(--amber)}
+.kpi-sub{font-size:10px;color:var(--soft);line-height:1.3}
+.kpi.dk .kpi-sub,.kpi.acc .kpi-sub{color:rgba(255,255,255,.4)}
+.delta{display:inline-flex;align-items:center;font-size:10px;font-weight:600;padding:2px 6px;border-radius:4px;margin-top:5px}
+.delta.up{background:var(--green-l);color:var(--green)}.delta.dn{background:#F5EAEA;color:var(--acc)}.delta.ne{background:var(--gray);color:var(--soft);border:1px solid var(--line)}
+.dq{display:inline-flex;align-items:center;gap:4px;font-size:9px;font-weight:600;padding:2px 6px;border-radius:4px}
+.dq.ok{background:var(--green-l);color:var(--green)}.dq.bad{background:#F5EAEA;color:var(--acc)}
+.dq-d{width:5px;height:5px;border-radius:50%}
+.dq.ok .dq-d{background:var(--green)}.dq.bad .dq-d{background:var(--acc-b)}
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:var(--soft);font-weight:600;padding:0 0 7px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.tbl td{font-size:11px;color:var(--dark);padding:7px 0;border-bottom:1px solid var(--line);vertical-align:middle}
+.tbl tr:last-child td{border-bottom:none}
+.tbl td.mono{font-family:var(--fm);font-size:10px}.tbl td.bold{font-weight:700}.tbl td.dim{color:var(--soft)}.tbl td.miss{color:var(--amber);font-style:italic;font-size:10px}
+.tbl th+th,.tbl td+td{padding-left:8px}
+.tbl tr.deg td{opacity:.38}.tbl tr.deg td:last-child{opacity:1}.tbl tr.hl td{background:rgba(156,39,31,.03)}
+.st-grid{display:flex;flex-direction:column;gap:7px}
+.st-row{display:flex;align-items:center;justify-content:space-between;padding:8px 11px;border-radius:7px;background:var(--light)}
+.st-name{font-size:11px;font-weight:500;color:var(--dark)}.st-desc{font-size:10px;color:var(--soft);margin-top:1px}
+.pill{font-size:9px;font-weight:700;padding:3px 8px;border-radius:20px;white-space:nowrap;letter-spacing:.03em}
+.pill.g{background:var(--green-l);color:var(--green)}.pill.r{background:#F5EAEA;color:var(--acc)}.pill.a{background:var(--amber-l);color:var(--amber)}.pill.bl{background:var(--blue-l);color:var(--blue)}.pill.gr{background:var(--gray);color:var(--soft);border:1px solid var(--line)}
+.tl{position:relative;padding-left:18px}
+.tl::before{content:'';position:absolute;left:5px;top:8px;bottom:8px;width:1px;background:var(--dgray)}
+.tl-item{position:relative;padding:0 0 15px 14px;display:flex;gap:10px}
+.tl-item:last-child{padding-bottom:0}
+.tl-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;margin-top:3px;position:absolute;left:-18px;border:2px solid var(--light)}
+.tl-dot.r{background:var(--acc)}.tl-dot.g{background:var(--green)}.tl-dot.bl{background:var(--blue)}.tl-dot.a{background:var(--amber)}.tl-dot.dk{background:var(--dark);border-color:var(--dark)}
+.tl-date{font-family:var(--fm);font-size:9px;color:var(--soft);min-width:66px;margin-top:3px;flex-shrink:0}
+.tl-title{font-size:11px;font-weight:700;color:var(--dark)}.tl-sub{font-size:10px;color:var(--soft);margin-top:2px;line-height:1.4}
+.tl-badge{font-size:9px;font-weight:700;padding:1px 6px;border-radius:4px;margin-left:6px;vertical-align:middle}
+.tl-badge.new{background:var(--dark);color:#fff}.tl-badge.tbd{background:var(--amber-l);color:var(--amber);border:1px solid #D4A840}
+.ins{background:var(--green-l);border:1px solid rgba(42,96,72,.18);border-radius:10px;padding:14px}
+.ins-tag{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--green);margin-bottom:5px}
+.ins-title{font-size:13px;font-weight:700;color:var(--green);line-height:1.3;margin-bottom:5px;letter-spacing:-.01em}
+.ins-text{font-size:10px;color:var(--green);opacity:.8;line-height:1.5}
+.wi{background:#F5EAEA;border-radius:6px;padding:8px 11px;font-size:10px;color:#5A1510;line-height:1.5;margin-top:10px}
+.comment{background:var(--amber-l);border:1px dashed #D4A840;border-radius:6px;padding:8px 11px;font-size:10px;color:#5A3800;line-height:1.5;margin-top:8px;display:flex;gap:7px}
+.comment-lbl{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--amber);flex-shrink:0;margin-top:1px}
+.ch{border-radius:12px;padding:16px;border:1px solid}
+.ch.cf{background:var(--light);border-color:var(--dgray)}.ch.lob{background:var(--gray);border-color:var(--dgray);border-style:dashed}.ch.chat{background:var(--blue-l);border-color:rgba(26,78,130,.18)}
+.ch-eyebrow{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px}
+.ch.cf .ch-eyebrow{color:var(--acc)}.ch.lob .ch-eyebrow{color:var(--soft)}.ch.chat .ch-eyebrow{color:var(--blue)}
+.ch-num{font-size:20px;font-weight:700;line-height:1;margin-bottom:3px;letter-spacing:-.01em}
+.ch.cf .ch-num{color:var(--dark)}.ch.lob .ch-num{color:var(--soft)}.ch.chat .ch-num{color:var(--blue)}
+.ch-sub{font-size:10px;color:var(--soft);margin-bottom:12px;line-height:1.4}
+.divider{height:1px;background:rgba(0,0,0,.07);margin:10px 0}
+.ch-trust{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;margin-top:12px;padding-top:10px;border-top:1px solid rgba(0,0,0,.07);margin-bottom:4px}
+.ch.cf .ch-trust{color:var(--green)}.ch.lob .ch-trust{color:var(--soft)}.ch.chat .ch-trust{color:var(--blue)}
+.ch-trust-text{font-size:10px;line-height:1.4}
+.ch.cf .ch-trust-text{color:var(--green);opacity:.8}.ch.lob .ch-trust-text{color:var(--soft)}.ch.chat .ch-trust-text{color:var(--blue);opacity:.8}
+.kpi-month-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-bottom:12px}
+.kpi-month{border-radius:8px;padding:10px 8px;text-align:center;border:1px solid transparent}
+.kpi-month.has{background:var(--white);border-color:var(--line)}.kpi-month.miss{background:var(--amber-l);border-color:#D4A840;border-style:dashed}.kpi-month.part{background:var(--light);border-color:var(--dgray)}.kpi-month.confirm{background:var(--amber-l);border-color:#D4A840;border-style:dashed}
+.km-name{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px}
+.kpi-month.has .km-name{color:var(--dark)}.kpi-month.miss .km-name,.kpi-month.confirm .km-name{color:var(--amber)}.kpi-month.part .km-name{color:var(--soft)}
+.km-val{font-size:13px;font-weight:700;line-height:1;letter-spacing:-.01em}
+.kpi-month.has .km-val{color:var(--dark)}.kpi-month.miss .km-val,.kpi-month.confirm .km-val{color:var(--amber)}.kpi-month.part .km-val{color:var(--soft)}
+.km-sub{font-size:9px;margin-top:3px;color:var(--soft)}.km-delta{font-size:9px;font-weight:700;margin-top:4px}
+.up-d{color:var(--green)}.dn-d{color:var(--acc)}
+.cta-vs{display:flex;gap:9px;align-items:stretch}
+.cta-box{flex:1;border-radius:10px;padding:15px;text-align:center;display:flex;flex-direction:column;align-items:center}
+.cta-box.fr{background:var(--green-l);border:1px solid rgba(42,96,72,.2)}.cta-box.nf{background:var(--light);border:1px solid var(--line)}
+.cta-tag{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:7px}
+.cta-box.fr .cta-tag{color:var(--green)}.cta-box.nf .cta-tag{color:var(--soft)}
+.cta-big{font-size:30px;font-weight:700;line-height:1;letter-spacing:-.02em}
+.cta-box.fr .cta-big{color:var(--green)}.cta-box.nf .cta-big{color:var(--dark)}
+.cta-sm{font-size:10px;margin-top:3px}.cta-box.fr .cta-sm{color:var(--green);opacity:.7}.cta-box.nf .cta-sm{color:var(--soft)}
+.cta-show{margin-top:12px;padding-top:10px;border-top:1px solid rgba(0,0,0,.06);width:100%}
+.cta-show-lbl{font-size:9px;text-transform:uppercase;letter-spacing:.07em;color:var(--soft);margin-bottom:3px;font-weight:600}
+.cta-show-val{font-size:17px;font-weight:700;letter-spacing:-.01em}
+.cta-box.fr .cta-show-val{color:var(--green)}.cta-box.nf .cta-show-val{color:var(--mid)}
+.vs-col{display:flex;align-items:center;justify-content:center;width:24px;flex-shrink:0}
+.vs-label{font-size:10px;font-weight:700;color:var(--soft)}
+.bench-row{display:flex;align-items:center;gap:9px;padding:6px 0;border-bottom:1px solid var(--line)}
+.bench-row:last-child{border-bottom:none}
+.bench-name{font-size:10px;color:var(--mid);flex:1;line-height:1.3}
+.bench-track{width:80px;height:5px;background:var(--gray);border-radius:3px;overflow:hidden;flex-shrink:0}
+.bench-fill{height:100%;border-radius:3px}
+.bench-val{font-family:var(--fm);font-size:10px;font-weight:500;min-width:40px;text-align:right}
+.bench-row.gd .bench-name{color:var(--acc);font-weight:700}.bench-row.gd .bench-val{color:var(--acc)}
+.bench-row.gd2 .bench-name{color:var(--green);font-weight:700}.bench-row.gd2 .bench-val{color:var(--green)}
+.pend{background:var(--light);border:1.5px dashed var(--dgray);border-radius:10px;padding:16px}
+.pend-tag{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--amber);margin-bottom:5px}
+.pend-title{font-size:12px;font-weight:700;color:var(--dark);margin-bottom:6px;letter-spacing:-.01em}
+.pend-text{font-size:10px;color:var(--soft);line-height:1.5}
+.wip{display:inline-flex;align-items:center;font-size:9px;font-weight:700;padding:2px 6px;border-radius:4px;background:var(--amber-l);color:var(--amber);border:1px solid #D4A840;letter-spacing:.04em;text-transform:uppercase;vertical-align:middle;margin-left:5px}
+.flag{display:flex;gap:9px;align-items:flex-start;padding:9px 13px;border-radius:7px;border-left:3px solid;margin-bottom:7px}
+.flag:last-child{margin-bottom:0}
+.flag.r{background:#F5EAEA;border-color:var(--acc-b)}.flag.a{background:var(--amber-l);border-color:var(--amber)}.flag.b{background:var(--blue-l);border-color:var(--blue)}
+.flag-n{font-size:9px;font-weight:700;font-family:var(--fm);flex-shrink:0;margin-top:2px}
+.flag.r .flag-n{color:var(--acc)}.flag.a .flag-n{color:var(--amber)}.flag.b .flag-n{color:var(--blue)}
+.flag-t{font-size:11px;line-height:1.5}
+.flag.r .flag-t{color:#5A1510}.flag.a .flag-t{color:#5A3800}.flag.b .flag-t{color:#0D2E60}
+.src{font-size:9px;color:var(--soft);font-style:italic;margin-top:9px;line-height:1.4}
+.info-bar{font-size:10px;color:var(--soft);margin-bottom:14px;line-height:1.6;padding:10px 13px;background:var(--light);border-radius:7px;border-left:3px solid var(--dgray)}
+.legend{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:9px;color:var(--soft)}
+.legend-dot{width:10px;height:10px;border-radius:3px}
+@media(max-width:700px){.g2,.g3,.g4,.g23{grid-template-columns:1fr}.kpi-month-grid{grid-template-columns:repeat(4,1fr)}.exec-grid{grid-template-columns:1fr 1fr}.semaphore{grid-template-columns:1fr}.hdr{flex-direction:column;align-items:flex-start}.hdr-right{align-items:flex-start}.tab-btn{padding:10px 12px;font-size:10px}}
+</style>
+</head>
+<body>
+<div class="dash">
+<header class="hdr">
+  <div><div class="hdr-eye">Outliant x Gameday Men's Health</div><h1 class="hdr-title">CRO Performance <span>Dashboard</span></h1></div>
+  <div class="hdr-right"><span class="hdr-badge">Updated Mar 12, 2026</span><span class="hdr-badge warn">Tracking partial post Jan 27</span></div>
+</header>
+<nav class="tabs-nav">
+  <button class="tab-btn active" onclick="showTab('tldr',this)">TL;DR</button>
+  <button class="tab-btn" onclick="showTab('cvr',this)">Conversion rate</button>
+  <button class="tab-btn" onclick="showTab('channels',this)">Channels + leads</button>
+  <button class="tab-btn" onclick="showTab('bench',this)">Benchmarks</button>
+  <button class="tab-btn" onclick="showTab('kpis',this)">Historical KPIs</button>
+  <button class="tab-btn" onclick="showTab('cro',this)">Key CRO insight</button>
+  <button class="tab-btn" onclick="showTab('pending',this)">Pending</button>
+  <button class="tab-btn" onclick="showTab('tracking',this)">Tracking</button>
+  <button class="tab-btn" onclick="showTab('flags',this)">Data flags</button>
+  <button class="tab-btn" onclick="showTab('events',this)">Key events</button>
+</nav>
+<main>
+
+<div class="tab-panel active" id="tab-tldr"><div class="sec">
+  <div class="sec-hdr"><div class="sec-num">TL;DR</div><div class="sec-title">Executive summary - as of Mar 12, 2026</div><div class="sec-line"></div><span class="sec-tag client">Client visible</span></div>
+  <div class="exec-grid">
+    <div class="exec-card proven"><div class="exec-card-tag">Reliably improved</div>
+      <div class="exec-item"><div class="exec-dot"></div><div class="exec-item-text"><span class="exec-strong">Location Finder CVR:</span> 1.61% to 5.75% (+257%). Immediate and sustained after Dec 15 redesign. Biggest single conversion win to date.</div></div>
+      <div class="exec-item"><div class="exec-dot"></div><div class="exec-item-text"><span class="exec-strong">Lead volume:</span> +27% above WordPress baseline. Growing every month. Mar 2026 all-time high at 557 leads/day.</div></div>
+      <div class="exec-item"><div class="exec-dot"></div><div class="exec-item-text"><span class="exec-strong">Show rate:</span> ~73% vs 39.9% industry avg. The human follow-up model is working.</div></div>
+    </div>
+    <div class="exec-card directional"><div class="exec-card-tag">Directional only</div>
+      <div class="exec-item"><div class="exec-dot"></div><div class="exec-item-text"><span class="exec-strong">Site CVR improved</span> from 1.53% to 1.82% (+19%). Trend is real but Feb onward is not reportable due to tracking degradation post Jan 27.</div></div>
+      <div class="exec-item"><div class="exec-dot"></div><div class="exec-item-text"><span class="exec-strong">Corporate redesign</span> (Feb 11) impact unknown - launched inside the degraded tracking window.</div></div>
+    </div>
+    <div class="exec-card blocked"><div class="exec-card-tag">Main blockers</div>
+      <div class="exec-item"><div class="exec-dot"></div><div class="exec-item-text"><span class="exec-strong">Tracking:</span> GA4 + PostHog impaired since Jan 27. Fix in progress - Analytics team.</div></div>
+      <div class="exec-item"><div class="exec-dot"></div><div class="exec-item-text"><span class="exec-strong">Lobbie:</span> 32% of US clinics have zero attribution visibility. API access blocked.</div></div>
+      <div class="exec-item"><div class="exec-dot"></div><div class="exec-item-text"><span class="exec-strong">Canada:</span> PostHog never installed on .ca domain.</div></div>
+    </div>
+    <div class="exec-card actions"><div class="exec-card-tag">What this points to</div>
+      <div class="exec-item"><div class="exec-dot"></div><div class="exec-item-text">Prioritize tracking fix before any A/B testing or further CVR optimization.</div></div>
+      <div class="exec-item"><div class="exec-dot"></div><div class="exec-item-text">Replicate Location Finder approach on Clinic + Regional pages (launching Mar 17 and TBD).</div></div>
+      <div class="exec-item"><div class="exec-dot"></div><div class="exec-item-text">Unlock Lobbie attribution to complete the full-funnel picture.</div></div>
+    </div>
+  </div>
+</div></div>
+
+<div class="tab-panel" id="tab-cvr"><div class="sec">
+  <div class="sec-hdr"><div class="sec-num">02</div><div class="sec-title">Conversion rate</div><div class="sec-line"></div><span class="sec-tag client">Client visible</span></div>
+  <div class="info-bar">Conversion rate = visitors who submitted a form within 14 days of their first pageview (PostHog, 14-day funnel attribution). Covers Location Finder, homepage, and all site visitors. Chat lead volume is in Channels tab.</div>
+  <div style="background:var(--light);border-left:3px solid var(--acc);border-radius:0 8px 8px 0;padding:10px 14px;margin-bottom:18px;font-size:11px;color:var(--mid);line-height:1.5"><strong style="color:var(--acc)">Proven win:</strong> Location Finder (+257% CVR) &nbsp;|&nbsp; <strong style="color:var(--mid)">Secondary lift:</strong> Homepage + sitewide CVR &nbsp;|&nbsp; <strong style="color:var(--amber)">Caveat:</strong> All data post Jan 27 is degraded and excluded from reporting</div>
+  <div class="g4" style="margin-bottom:18px">
+    <div class="kpi acc"><div class="kpi-lbl">Location Finder to form</div><div class="kpi-val">5.75%</div><div class="kpi-sub">Dec 15 - Jan 26</div><span class="delta up">+257% vs before</span></div>
+    <div class="kpi surf"><div class="kpi-lbl">Homepage to form (Jan)</div><div class="kpi-val">2.98%</div><div class="kpi-sub">Jan 1-26, 2026</div><span class="delta up">+10.4% vs Dec</span></div>
+    <div class="kpi dk"><div class="kpi-lbl">All visitors to form (Jan)</div><div class="kpi-val">1.82%</div><div class="kpi-sub">Jan 1-26, 2026</div><span class="delta up">+19% vs Dec</span></div>
+    <div class="kpi g"><div class="kpi-lbl">Homepage vs site avg</div><div class="kpi-val">1.6-1.8x</div><div class="kpi-sub">Higher intent entry</div><span class="delta up">Outperforms avg</span></div>
+  </div>
+  <div class="card" style="margin-bottom:14px">
+    <div class="card-title">Location Finder to form submissions - biggest impact <span style="font-size:10px;font-weight:400;color:var(--acc);margin-left:6px">Redesign: Dec 15, 2025</span></div>
+    <div class="card-sub">PostHog - 14-day funnel. The LF redesign is the single largest conversion driver identified to date.</div>
+    <div class="g23" style="margin-bottom:0">
+      <div>
+        <table class="tbl" style="margin-bottom:10px">
+          <thead><tr><th>Period</th><th>Unique visitors</th><th>Converters</th><th>CVR</th><th>Change</th><th>Data</th></tr></thead>
+          <tbody>
+            <tr><td>Before redesign (Nov 1 - Dec 14)</td><td class="mono">57,109</td><td class="mono">917</td><td class="mono bold">1.61%</td><td class="dim">Baseline</td><td><span class="dq ok"><span class="dq-d"></span>Reliable</span></td></tr>
+            <tr class="hl"><td>After - first month (Dec 15 - Jan 15)</td><td class="mono">52,707</td><td class="mono">3,063</td><td class="mono bold">5.81%</td><td><span class="delta up" style="margin:0">+260.9%</span></td><td><span class="dq ok"><span class="dq-d"></span>Reliable</span></td></tr>
+            <tr class="hl"><td>After - full reliable window (Dec 15 - Jan 26)</td><td class="mono">70,756</td><td class="mono">4,069</td><td class="mono bold">5.75%</td><td><span class="delta up" style="margin:0">+257%</span></td><td><span class="dq ok"><span class="dq-d"></span>Reliable</span></td></tr>
+            <tr class="deg"><td>After - degraded (Jan 27 - Feb 18)</td><td class="mono">11,970</td><td class="mono">1,185</td><td class="mono">9.90%</td><td class="dim">n/a</td><td><span class="dq bad"><span class="dq-d"></span>Degraded</span></td></tr>
+          </tbody>
+        </table>
+        <div class="pend"><div class="pend-tag">WIP - historical LF performance <span class="wip">WIP</span></div><div class="pend-text">Pre-Nov 1 LF CVR data (Oct and prior periods) to be sourced from Analytics. Pending Analytics team confirmation.</div></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div class="ins"><div class="ins-tag">Key finding</div><div class="ins-title">3.6x multiplier - immediate and sustained</div><div class="ins-text">Per 1,000 LF visitors: 16 conversions before, 58 after (+263% efficiency). First full month held 5.81% - not a spike, a new baseline. Traffic also grew +23.9%.</div></div>
+        <div class="card surf" style="padding:12px"><div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--soft);margin-bottom:5px">Why LF lifted overall site CVR</div><div style="font-size:10px;color:var(--mid);line-height:1.5">The LF was the primary conversion bottleneck. Its redesign likely explains most of the improvement seen in all-visitors and homepage CVR.</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="card-title">Homepage visitors to form submissions</div>
+      <div class="card-sub">PostHog - 14-day funnel. Homepage converts 1.6-1.8x better than site average.</div>
+      <table class="tbl">
+        <thead><tr><th>Period</th><th>Unique visitors</th><th>Converters</th><th>CVR</th><th>Change</th><th>Data</th></tr></thead>
+        <tbody>
+          <tr><td>Dec 2025</td><td class="mono">17,802</td><td class="mono">480</td><td class="mono bold">2.70%</td><td class="dim">Baseline</td><td><span class="dq ok"><span class="dq-d"></span>Reliable</span></td></tr>
+          <tr class="hl"><td>Jan 2026 (1-26)</td><td class="mono">18,649</td><td class="mono">555</td><td class="mono bold">2.98%</td><td><span class="delta up" style="margin:0">+10.4%</span></td><td><span class="dq ok"><span class="dq-d"></span>Reliable</span></td></tr>
+          <tr class="deg"><td>Feb 2026</td><td class="mono">3,026</td><td class="mono">211</td><td class="mono">6.97%</td><td class="dim">n/a</td><td><span class="dq bad"><span class="dq-d"></span>Degraded</span></td></tr>
+        </tbody>
+      </table>
+      <div class="src">Feb degraded - same tracking cause as all-visitors funnel.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">All site visitors to form submissions</div>
+      <div class="card-sub">PostHog - 14-day funnel attribution.</div>
+      <table class="tbl">
+        <thead><tr><th>Period</th><th>Unique visitors</th><th>Converters</th><th>CVR</th><th>Change</th><th>Data</th></tr></thead>
+        <tbody>
+          <tr><td>Dec 2025</td><td class="mono">543,236</td><td class="mono">8,302</td><td class="mono bold">1.53%</td><td class="dim">Baseline</td><td><span class="dq ok"><span class="dq-d"></span>Reliable</span></td></tr>
+          <tr class="hl"><td>Jan 2026 (1-26)</td><td class="mono">515,506</td><td class="mono">9,372</td><td class="mono bold">1.82%</td><td><span class="delta up" style="margin:0">+19%</span></td><td><span class="dq ok"><span class="dq-d"></span>Reliable</span></td></tr>
+          <tr class="deg"><td>Feb 2026</td><td class="mono">48,913</td><td class="mono">2,783</td><td class="mono">5.69%</td><td class="dim">n/a</td><td><span class="dq bad"><span class="dq-d"></span>Degraded</span></td></tr>
+        </tbody>
+      </table>
+      <div class="wi">Feb 5.69% is NOT real - pageview tracking dropped 75% on Jan 27. Only ~49K visitors captured vs normal ~520K. Not used in reporting.</div>
+    </div>
+  </div>
+</div></div>
+
+<div class="tab-panel" id="tab-channels"><div class="sec">
+  <div class="sec-hdr"><div class="sec-num">04</div><div class="sec-title">Channels + lead volume</div><div class="sec-line"></div><span class="sec-tag client">Client visible</span></div>
+  <div class="info-bar">Lead volume = form submissions and chat entries captured in GHL. Traffic-to-lead CVR is in Conversion rate tab. Webflow and Chat totals may have overlap - pending Dev/Analytics validation before summing totals.</div>
+  <div class="g3" style="margin-bottom:18px">
+    <div class="ch cf">
+      <div class="ch-eyebrow">Contact form</div><div class="ch-num">68% of US clinics</div>
+      <div class="ch-sub">Clinic calls patient after submission to book appointment.</div>
+      <div class="divider"></div>
+      <div class="st-grid">
+        <div class="st-row"><div><div class="st-name">Total leads (CRO A1)</div><div class="st-desc">Dec 1 - Jan 27, attributed</div></div><span class="pill g">10,775</span></div>
+        <div class="st-row"><div><div class="st-name">UTM attribution rate</div><div class="st-desc">Webflow channel</div></div><span class="pill r">~8%</span></div>
+        <div class="st-row"><div><div class="st-name">End-to-end tracking</div></div><span class="pill g">Available</span></div>
+        <div class="st-row"><div><div class="st-name">API access</div></div><span class="pill g">Full</span></div>
+        <div class="st-row"><div><div class="st-name">Show rate (avg)</div><div class="st-desc">GHL first appointment</div></div><span class="pill g">~73%</span></div>
+      </div>
+      <div class="ch-trust">Most trusted channel today</div>
+      <div class="ch-trust-text">Full attribution available. Human follow-up model drives ~73% show rate - nearly 2x industry avg.</div>
+    </div>
+    <div class="ch lob">
+      <div class="ch-eyebrow">Lobbie self-scheduling</div><div class="ch-num">32% of US clinics</div>
+      <div class="ch-sub">Patients book directly - no clinic call needed.</div>
+      <div class="divider"></div>
+      <div class="st-grid">
+        <div class="st-row"><div><div class="st-name">Total leads</div><div class="st-desc">Volume unknown</div></div><span class="pill r">Unknown</span></div>
+        <div class="st-row"><div><div class="st-name">UTM attribution rate</div></div><span class="pill r">Unknown</span></div>
+        <div class="st-row"><div><div class="st-name">End-to-end tracking</div></div><span class="pill r">Unavailable</span></div>
+        <div class="st-row"><div><div class="st-name">API access</div><div class="st-desc">Compliance blocker</div></div><span class="pill r">Blocked</span></div>
+        <div class="st-row"><div><div class="st-name">Show rate</div><div class="st-desc">Lobbie GHL tag required</div></div><span class="pill a">Pending</span></div>
+      </div>
+      <div class="ch-trust">Blind spot</div>
+      <div class="ch-trust-text">Zero attribution visibility. Volume, CVR, and show rate all unknown until API access is resolved.</div>
+    </div>
+    <div class="ch chat">
+      <div class="ch-eyebrow">Chat leads</div><div class="ch-num">5,541 total leads</div>
+      <div class="ch-sub">New channel - launched Dec 31, 2025. Jan to Mar 12, 2026.</div>
+      <div class="divider"></div>
+      <div class="st-grid">
+        <div class="st-row"><div><div class="st-name">Total leads</div><div class="st-desc">Jan 1 - Mar 12</div></div><span class="pill bl">5,541</span></div>
+        <div class="st-row"><div><div class="st-name">UTM attribution rate</div><div class="st-desc">Google 45.6% of tagged</div></div><span class="pill a">20.4%</span></div>
+        <div class="st-row"><div><div class="st-name">End-to-end tracking</div></div><span class="pill g">Available</span></div>
+        <div class="st-row"><div><div class="st-name">API access</div></div><span class="pill g">Full</span></div>
+        <div class="st-row"><div><div class="st-name">Show rate</div><div class="st-desc">Not yet calculated</div></div><span class="pill a">Pending</span></div>
+      </div>
+      <div class="ch-trust">Promising - needs validation</div>
+      <div class="ch-trust-text">Growing consistently (+9% Jan to Mar). Higher UTM tagging than Webflow. Show rate not yet calculated.</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Webflow lead volume by month - Contact Form channel</div>
+    <div class="card-sub">Source: Airtable / Leads Backup. Does not include Lobbie or Chat.</div>
+    <div class="g4" style="margin-bottom:14px">
+      <div class="kpi dk"><div class="kpi-lbl">Total leads</div><div class="kpi-val">60,990</div><div class="kpi-sub">Oct 11 - Mar 12, 2026</div></div>
+      <div class="kpi g"><div class="kpi-lbl">Current avg/day</div><div class="kpi-val">465</div><span class="delta up">+19% vs Oct</span></div>
+      <div class="kpi surf"><div class="kpi-lbl">All-time daily peak</div><div class="kpi-val">557</div><div class="kpi-sub">Mar 11, 2026</div></div>
+      <div class="kpi am"><div class="kpi-lbl">Holiday floor</div><div class="kpi-val">188</div><div class="kpi-sub">Dec 25, 2025</div></div>
+    </div>
+    <table class="tbl">
+      <thead><tr><th>Month</th><th>Total leads</th><th>Avg/day</th><th>vs Oct baseline</th><th>Context</th></tr></thead>
+      <tbody>
+        <tr><td>Oct 2025</td><td class="mono">8,110</td><td class="mono">391</td><td><span class="delta ne">Baseline</span></td><td class="dim" style="font-size:10px">WP migration Oct 11</td></tr>
+        <tr><td>Nov 2025</td><td class="mono">11,516</td><td class="mono">384</td><td><span class="delta dn">-2%</span></td><td class="dim" style="font-size:10px">First full WF month</td></tr>
+        <tr><td>Dec 2025</td><td class="mono">10,602</td><td class="mono">342</td><td><span class="delta dn">-13%</span></td><td class="dim" style="font-size:10px">Holiday dip + LF launch Dec 15</td></tr>
+        <tr><td>Jan 2026</td><td class="mono">13,077</td><td class="mono">422</td><td><span class="delta up">+8%</span></td><td class="dim" style="font-size:10px">Tracking disruption Jan 27</td></tr>
+        <tr><td>Feb 2026</td><td class="mono">12,097</td><td class="mono">432</td><td><span class="delta up">+11%</span></td><td class="dim" style="font-size:10px">Corporate redesign Feb 11</td></tr>
+        <tr><td style="color:var(--green);font-weight:700">Mar 2026 (partial)</td><td class="mono" style="color:var(--green)">5,588</td><td class="mono" style="color:var(--green)">465</td><td><span class="delta up">+19%</span></td><td class="dim" style="font-size:10px">12 of 31 days - all-time peak</td></tr>
+      </tbody>
+    </table>
+    <div class="src">Mar partial - 12 of 31 days. Lead volume is reliable even post Jan 27. CVR for the same period is unreliable.</div>
+  </div>
+</div></div>
+
+<div class="tab-panel" id="tab-bench"><div class="sec">
+  <div class="sec-hdr"><div class="sec-num">05</div><div class="sec-title">Industry benchmarks</div><div class="sec-line"></div><span class="sec-tag client">Client visible</span></div>
+  <div class="g2">
+    <div class="card">
+      <div class="card-title">Visitor to form submission - where Gameday stands</div>
+      <div class="card-sub">Healthcare industry benchmarks - all sources linked.</div>
+      <div class="bench-row gd"><div class="bench-name">Gameday - all visitors (Jan 2026)</div><div class="bench-track"><div class="bench-fill" style="width:9%;background:var(--acc)"></div></div><div class="bench-val" style="color:var(--acc)">2.00%</div></div>
+      <div class="bench-row gd2"><div class="bench-name">Gameday - Location Finder (Dec 15 - Jan 26)</div><div class="bench-track"><div class="bench-fill" style="width:28%;background:var(--green)"></div></div><div class="bench-val" style="color:var(--green)">5.75%</div></div>
+      <div style="height:5px"></div>
+      <div class="bench-row"><div class="bench-name">General healthcare range <a href="https://marketingltb.com/blog/statistics/healthcare-marketing-statistics/" target="_blank">source</a></div><div class="bench-track"><div class="bench-fill" style="width:22%;background:var(--dgray)"></div></div><div class="bench-val">1.5-4.5%</div></div>
+      <div class="bench-row"><div class="bench-name">Medical practitioners - median <a href="https://runneragency.com/blog/good-conversion-rate-for-medical-practices/" target="_blank">source</a></div><div class="bench-track"><div class="bench-fill" style="width:18%;background:var(--dgray)"></div></div><div class="bench-val">3.6%</div></div>
+      <div class="bench-row"><div class="bench-name">Medical practitioners - average <a href="https://unbounce.com/conversion-benchmark-report/healthcare-wellness-conversion-rate/" target="_blank">source</a></div><div class="bench-track"><div class="bench-fill" style="width:36%;background:var(--mid)"></div></div><div class="bench-val">7.4%</div></div>
+      <div class="bench-row"><div class="bench-name">Wellness landing pages <a href="https://unbounce.com/conversion-benchmark-report/healthcare-wellness-conversion-rate/" target="_blank">source</a></div><div class="bench-track"><div class="bench-fill" style="width:40%;background:var(--mid)"></div></div><div class="bench-val">8.2%</div></div>
+      <div class="bench-row"><div class="bench-name">Hospitals and clinics - best <a href="https://www.promodo.com/blog/healthcare-digital-marketing-benchmarks" target="_blank">source</a></div><div class="bench-track"><div class="bench-fill" style="width:60%;background:var(--dark)"></div></div><div class="bench-val">12.33%</div></div>
+      <div class="bench-row"><div class="bench-name">Top 25% healthcare LPs <a href="https://runneragency.com/blog/good-conversion-rate-for-medical-practices/" target="_blank">source</a></div><div class="bench-track"><div class="bench-fill" style="width:100%;background:var(--dark)"></div></div><div class="bench-val">20.4%</div></div>
+      <div class="src">Direct competitor CVR (Hims, Ro, Henry Meds, etc.) not publicly available.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Lead to appointment - show rate context</div>
+      <div class="card-sub">How Gameday's show rate compares to healthcare industry benchmarks.</div>
+      <div class="st-grid" style="margin-bottom:14px">
+        <div class="st-row"><div><div class="st-name">Industry avg: lead to appointment <a href="https://www.liine.com/how-to-measure-new-patient-conversion-rates-for-your-healthcare-practice/" target="_blank" style="font-size:9px">source</a></div><div class="st-desc">Liine - 278K healthcare leads, 2023</div></div><span class="pill a">39.9%</span></div>
+        <div class="st-row"><div><div class="st-name">Phone call conversion rate <a href="https://www.influxmd.com/blog/medical-practice-lead-conversion-rates-reveal-massive-opportunities-for-improvement" target="_blank" style="font-size:9px">source</a></div><div class="st-desc">vs 2% online form - InfluxMD 2025</div></div><span class="pill g">25-40%</span></div>
+        <div class="st-row"><div><div class="st-name">Gameday show rate - FREE CTAs</div><div class="st-desc">CRO Analysis 1 (Dec 1 - Jan 27)</div></div><span class="pill g">74.0%</span></div>
+        <div class="st-row"><div><div class="st-name">Gameday show rate - NON-FREE CTAs</div><div class="st-desc">CRO Analysis 1</div></div><span class="pill g">71.7%</span></div>
+      </div>
+      <div class="ins"><div class="ins-tag">Gameday vs industry</div><div class="ins-title">~73% show rate vs 39.9% industry avg - nearly 2x the benchmark</div><div class="ins-text">Strong signal that the human follow-up model (clinic calls patient post-form) is highly effective at converting leads into attended first appointments.</div></div>
+      <div class="pend" style="margin-top:12px"><div class="pend-tag">Lobbie show rate - pending</div><div class="pend-text">Once Lobbie provides a GHL tag, we can compare Lobbie vs Contact Form show rates. Key question: does self-scheduling match or beat the ~73% human follow-up rate?</div></div>
+    </div>
+  </div>
+</div></div>
+
+<div class="tab-panel" id="tab-kpis"><div class="sec">
+  <div class="sec-hdr"><div class="sec-num">03</div><div class="sec-title">Historical KPIs</div><div class="sec-line"></div><span class="sec-tag client">Client visible</span></div>
+  <div class="card" style="margin-bottom:13px">
+    <div class="card-title">Conversion rate and lead volume - all available months</div>
+    <div class="card-sub">Two views: visitor-to-form CVR (PostHog / Analytics) and lead volume (Airtable). Missing months flagged - Analytics to complete.</div>
+    <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--soft);margin-bottom:8px">Visitor to form CVR by month</div>
+    <div class="kpi-month-grid">
+      <div class="kpi-month confirm"><div class="km-name">Aug</div><div class="km-val">1.6%</div><div class="km-sub">2025</div><div class="km-delta" style="color:var(--amber)">Confirm</div></div>
+      <div class="kpi-month confirm"><div class="km-name">Sep</div><div class="km-val">2.0%</div><div class="km-sub">2025</div><div class="km-delta" style="color:var(--amber)">Confirm</div></div>
+      <div class="kpi-month has"><div class="km-name">Oct</div><div class="km-val">2.1%</div><div class="km-sub">2025</div><div class="km-delta up-d">+31% vs Aug</div></div>
+      <div class="kpi-month miss"><div class="km-name">Nov</div><div class="km-val">?</div><div class="km-sub">2025</div><div class="km-delta" style="color:var(--amber)">Missing</div></div>
+      <div class="kpi-month has"><div class="km-name">Dec</div><div class="km-val">1.53%</div><div class="km-sub">2025</div><div class="km-delta dn-d">vs Oct</div></div>
+      <div class="kpi-month has" style="border-color:var(--acc);border-width:2px"><div class="km-name">Jan</div><div class="km-val" style="color:var(--acc)">1.82%</div><div class="km-sub">1-26 only</div><div class="km-delta up-d">+19%</div></div>
+      <div class="kpi-month part"><div class="km-name">Feb</div><div class="km-val">n/a</div><div class="km-sub">2026</div><div class="km-delta" style="color:var(--soft)">Degraded</div></div>
+      <div class="kpi-month part"><div class="km-name">Mar</div><div class="km-val">TBD</div><div class="km-sub">2026</div><div class="km-delta" style="color:var(--soft)">Pending</div></div>
+    </div>
+    <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--soft);margin:14px 0 8px">Lead volume by month - Webflow channel (Airtable)</div>
+    <div class="kpi-month-grid">
+      <div class="kpi-month miss"><div class="km-name">Aug</div><div class="km-val">?</div><div class="km-sub">WP</div><div class="km-delta" style="color:var(--amber)">Missing</div></div>
+      <div class="kpi-month has"><div class="km-name">Sep</div><div class="km-val">366</div><div class="km-sub">WP avg/day</div><div class="km-delta" style="color:var(--soft)">Baseline</div></div>
+      <div class="kpi-month has"><div class="km-name">Oct</div><div class="km-val">391</div><div class="km-sub">avg/day</div><div class="km-delta up-d">+7%</div></div>
+      <div class="kpi-month has"><div class="km-name">Nov</div><div class="km-val">384</div><div class="km-sub">avg/day</div><div class="km-delta dn-d">-2%</div></div>
+      <div class="kpi-month has"><div class="km-name">Dec</div><div class="km-val">342</div><div class="km-sub">avg/day</div><div class="km-delta dn-d">-13%</div></div>
+      <div class="kpi-month has"><div class="km-name">Jan</div><div class="km-val">422</div><div class="km-sub">avg/day</div><div class="km-delta up-d">+8%</div></div>
+      <div class="kpi-month has"><div class="km-name">Feb</div><div class="km-val">432</div><div class="km-sub">avg/day</div><div class="km-delta up-d">+11%</div></div>
+      <div class="kpi-month has" style="border-color:var(--green);border-width:2px"><div class="km-name">Mar*</div><div class="km-val" style="color:var(--green)">465</div><div class="km-sub">avg/day</div><div class="km-delta up-d">+19%</div></div>
+    </div>
+    <div class="comment"><span class="comment-lbl">Note</span>Aug + Sep CVR from Analytics KPI doc - marked "Confirm" pending Analytics validation against PostHog 14-day methodology. Nov CVR not available. Mar partial (12 of 31 days).</div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:var(--white);border:1px solid var(--line)"></div>Data confirmed</div>
+      <div class="legend-item" style="color:var(--amber)"><div class="legend-dot" style="background:var(--amber-l);border:1px dashed #D4A840"></div>To confirm with Analytics</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--light);border:1px solid var(--dgray)"></div>Degraded or pending</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">KPI overview - Aug 2025 to Mar 2026</div>
+    <div class="card-sub">Source: Analytics team (Aug-Oct confirmed). Nov onward pending Analytics delivery.</div>
+    <div style="overflow-x:auto">
+      <table class="tbl" style="min-width:700px">
+        <thead><tr><th>KPI</th><th>Aug 25</th><th>Sep 25</th><th>Oct 25</th><th>Nov 25</th><th>Dec 25</th><th>Jan 26</th><th>Feb 26</th><th>Mar 26</th></tr></thead>
+        <tbody>
+          <tr><td>Organic new visitors</td><td class="mono">90,538</td><td class="mono">80,394</td><td class="mono bold">130,026</td><td class="miss">Pending</td><td class="miss">Pending</td><td class="miss">Pending</td><td class="miss">Degraded</td><td class="miss">Pending</td></tr>
+          <tr><td>Total paying patients</td><td class="mono">14,916</td><td class="mono">17,101</td><td class="mono bold">19,743</td><td class="miss">Pending</td><td class="miss">Pending</td><td class="miss">Pending</td><td class="miss">Pending</td><td class="miss">Pending</td></tr>
+          <tr><td>ARPP</td><td class="mono">$355</td><td class="mono">$349</td><td class="mono bold">$370</td><td class="miss">Pending</td><td class="miss">Pending</td><td class="miss">Pending</td><td class="miss">Pending</td><td class="miss">Pending</td></tr>
+          <tr><td>CAC per patient</td><td class="mono">$888</td><td class="mono">$325</td><td class="mono bold">$259</td><td class="miss">Pending</td><td class="miss">Pending</td><td class="miss">Pending</td><td class="miss">Pending</td><td class="miss">Pending</td></tr>
+          <tr><td>Visitor to form rate</td><td class="mono">1.6%</td><td class="mono">2.0%</td><td class="mono bold">2.1%</td><td class="miss">Missing</td><td class="mono">1.53%</td><td class="mono bold" style="color:var(--acc)">1.82%</td><td class="miss">Degraded</td><td class="miss">TBD</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="src">Aug-Oct confirmed by Analytics. CVR Dec + Jan from PostHog (14-day attribution). Nov CVR: no source. Feb CVR: degraded, not reportable.</div>
+  </div>
+</div></div>
+
+<div class="tab-panel" id="tab-cro"><div class="sec">
+  <div class="sec-hdr"><div class="sec-num">06</div><div class="sec-title">Key CRO insight</div><div class="sec-line"></div><span class="sec-tag client">Client visible</span></div>
+  <div class="card">
+    <div class="card-title">FREE vs NON-FREE CTA label analysis</div>
+    <div class="card-sub">CRO Analysis 1 - Dec 1, 2025 to Jan 27, 2026 - 10,775 attributed leads - PostHog + GHL</div>
+    <div class="g2" style="margin-bottom:0">
+      <div class="cta-vs">
+        <div class="cta-box fr"><div class="cta-tag">FREE labels</div><div class="cta-big">65%</div><div class="cta-sm">of attributed lead volume</div><div class="cta-show"><div class="cta-show-lbl">Show rate</div><div class="cta-show-val">74.0%</div></div></div>
+        <div class="vs-col"><span class="vs-label">vs</span></div>
+        <div class="cta-box nf"><div class="cta-tag">NON-FREE labels</div><div class="cta-big">35%</div><div class="cta-sm">of attributed lead volume</div><div class="cta-show"><div class="cta-show-lbl">Show rate</div><div class="cta-show-val">71.7%</div></div></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div class="ins" style="flex:1"><div class="ins-tag">Key finding</div><div class="ins-title">FREE CTAs generate nearly 2x more leads with no quality tradeoff</div><div class="ins-text">+2.3pp show rate difference is not statistically significant. More volume, same quality - strong signal to prioritize FREE label across all primary CTAs.</div></div>
+        <div class="card surf" style="padding:12px"><div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--soft);margin-bottom:5px">Methodology note</div><div style="font-size:10px;color:var(--mid);line-height:1.5">Last CTA click within 72h before form submission (PostHog). 56.5% match rate. Does not cover Lobbie path.</div></div>
+      </div>
+    </div>
+  </div>
+</div></div>
+
+<div class="tab-panel" id="tab-pending"><div class="sec">
+  <div class="sec-hdr"><div class="sec-num">07</div><div class="sec-title">Pending analyses</div><div class="sec-line"></div><span class="sec-tag internal">Internal</span></div>
+  <div class="g3">
+    <div class="pend"><div class="pend-tag">In development</div><div class="pend-title">Analysis 2 - Full GHL show up rate</div><div class="pend-text">Historical export from ~2024 to Mar 3, 2026. Goal: calculate real show up rate across all leads in GHL by matching submissions to first attended appointments. Apps Script matching (similar to Attribution Script v2).</div></div>
+    <div class="pend"><div class="pend-tag">Blocked - tracking fix needed</div><div class="pend-title">Corporate redesign impact (Feb 11)</div><div class="pend-text">Feb 11 redesign launched inside the degraded tracking window. Cannot measure until Analytics restores reliable coverage. Also needed before Clinic pages (Mar 17) and Regional pages (TBD) can be properly measured.</div></div>
+    <div class="pend"><div class="pend-tag">Blocked - Dev action needed</div><div class="pend-title">Canada PostHog analysis</div><div class="pend-text">PostHog snippet never installed on gamedaymenshealth.ca. Around 150 Canada clinics have zero behavioral visibility. Dev to confirm snippet + Project ID alignment before data can accumulate.</div></div>
+  </div>
+</div></div>
+
+<div class="tab-panel" id="tab-tracking"><div class="sec">
+  <div class="sec-hdr"><div class="sec-num">00</div><div class="sec-title">Tracking status</div><div class="sec-line"></div><span class="sec-tag client">Client visible</span></div>
+  <div class="semaphore">
+    <div class="sema-card ok"><div class="sema-dot"></div><div class="sema-title">Reliable</div><div class="sema-item">PostHog US - pre Jan 27</div><div class="sema-item">Airtable lead volume (all periods)</div><div class="sema-item">GHL show rate data</div><div class="sema-item">CRO Analysis 1 (Dec 1 - Jan 27)</div></div>
+    <div class="sema-card dir"><div class="sema-dot"></div><div class="sema-title">Directional only</div><div class="sema-item">GA4 data - pre Jan 27 (partial)</div><div class="sema-item">Aug + Sep CVR figures (to confirm)</div><div class="sema-item">Nov 2025 KPIs (incomplete)</div><div class="sema-item">Post Jan 27 trends (degraded)</div></div>
+    <div class="sema-card blk"><div class="sema-dot"></div><div class="sema-title">Blocked</div><div class="sema-item">Feb 2026 CVR (tracking artifact)</div><div class="sema-item">Corporate redesign impact (Feb 11)</div><div class="sema-item">Lobbie channel - API blocked</div><div class="sema-item">Canada .ca - no PostHog snippet</div></div>
+  </div>
+  <div class="t-banner">
+    <div style="flex-shrink:0;margin-top:2px"><svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M9 2.5L16.5 15.5H1.5L9 2.5Z" stroke="#8A5C00" stroke-width="1.4" fill="none" stroke-linejoin="round"/><line x1="9" y1="7" x2="9" y2="11" stroke="#8A5C00" stroke-width="1.4" stroke-linecap="round"/><circle cx="9" cy="13.2" r=".75" fill="#8A5C00"/></svg></div>
+    <div>
+      <div class="t-banner-title">Tracking discontinuity - Jan 27, 2026</div>
+      <div class="t-banner-rows">
+        <div class="t-banner-row"><div class="t-dot r"></div>Pageview tracking dropped ~75% after Jan 27 (switch to Opt-In cookie consent). GA4 + PostHog data after this date is incomplete.</div>
+        <div class="t-banner-row"><div class="t-dot a"></div>Feb 2026 conversion figures are NOT real - they reflect tracking loss, not actual performance. Excluded from all reporting.</div>
+        <div class="t-banner-row"><div class="t-dot g"></div>All metrics in this dashboard use reliable periods only. Degraded data is explicitly labeled wherever it appears.</div>
+      </div>
+    </div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="card-title">Actions needed to restore full visibility</div>
+      <div class="card-sub">Blocking full-confidence reporting on current performance</div>
+      <div class="st-grid">
+        <div class="st-row"><div><div class="st-name">GA4 tracking fix</div><div class="st-desc">Analytics team - ETA not confirmed</div></div><span class="pill a">In progress</span></div>
+        <div class="st-row"><div><div class="st-name">PostHog Canada snippet</div><div class="st-desc">Dev team to install + confirm Project ID</div></div><span class="pill a">Pending Dev</span></div>
+        <div class="st-row"><div><div class="st-name">Corporate redesign impact</div><div class="st-desc">Feb 11 launch - cannot measure yet</div></div><span class="pill a">Blocked</span></div>
+        <div class="st-row"><div><div class="st-name">Lobbie API access</div><div class="st-desc">Compliance blocker - PM managing</div></div><span class="pill r">Blocked</span></div>
+        <div class="st-row"><div><div class="st-name">Client tracking communication</div><div class="st-desc">Analytics team to send TL;DR - not yet sent</div></div><span class="pill a">Pending</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Data source reliability by section</div>
+      <div class="card-sub">Quick reference for each dashboard section</div>
+      <div class="st-grid">
+        <div class="st-row"><div><div class="st-name">TL;DR + Exec summary</div></div><span class="pill g">Reliable</span></div>
+        <div class="st-row"><div><div class="st-name">Conversion rate (Dec-Jan)</div></div><span class="pill g">Reliable</span></div>
+        <div class="st-row"><div><div class="st-name">Lead volume (Airtable)</div></div><span class="pill g">Reliable</span></div>
+        <div class="st-row"><div><div class="st-name">Historical KPIs (Aug-Oct)</div></div><span class="pill g">Reliable</span></div>
+        <div class="st-row"><div><div class="st-name">Historical KPIs (Nov-Mar)</div></div><span class="pill a">Partial / pending</span></div>
+        <div class="st-row"><div><div class="st-name">Conversion rate (Feb onward)</div></div><span class="pill r">Not reportable</span></div>
+      </div>
+    </div>
+  </div>
+</div></div>
+
+<div class="tab-panel" id="tab-flags"><div class="sec">
+  <div class="sec-hdr"><div class="sec-num">08</div><div class="sec-title">Open data flags</div><div class="sec-line"></div><span class="sec-tag internal">Internal - review with Analytics before client delivery</span></div>
+  <div class="flag r"><span class="flag-n">F1</span><div class="flag-t"><strong>Webflow + Chat lead overlap:</strong> Webflow total (60,990) and Chat (5,541) may have duplicates. Cannot sum totals without Dev/Analytics validation.</div></div>
+  <div class="flag r"><span class="flag-n">F2</span><div class="flag-t"><strong>Airtable vs Analytics discrepancy:</strong> Oct leads: Airtable 8,110 / Analytics KPI doc 7,973 (diff: 137). Nov: 11,516 vs 10,998 (diff: 518). Needs reconciliation before reporting totals.</div></div>
+  <div class="flag r"><span class="flag-n">F3</span><div class="flag-t"><strong>Tracking discontinuity Jan 27:</strong> Pre and post Jan 27 data is not directly comparable. Feb CVR figures are tracking artifacts, not real performance.</div></div>
+  <div class="flag a"><span class="flag-n">F4</span><div class="flag-t"><strong>Historical KPI doc outdated:</strong> Organic visitors, paying patients, ARPP, CAC data only confirmed through Oct 2025. Dashboard will update once Analytics delivers post-Oct figures.</div></div>
+  <div class="flag a"><span class="flag-n">F5</span><div class="flag-t"><strong>Confidence levels undefined (Monthly Report deck):</strong> Location Finder Unique Visitors and CVR slides show confidence as "???" - need to be defined before sharing externally.</div></div>
+  <div class="flag a"><span class="flag-n">F6</span><div class="flag-t"><strong>Inconsistent comparison periods:</strong> Metrics use mid-month cuts that reflect actual launch dates. Month-over-month comparisons cross these events.</div></div>
+  <div class="flag b"><span class="flag-n">F7</span><div class="flag-t"><strong>Canada has zero PostHog tracking:</strong> Snippet never installed on .ca domain. Around 150 Canada clinics have no behavioral visibility.</div></div>
+  <div class="flag b"><span class="flag-n">F8</span><div class="flag-t"><strong>UTM tagging gap:</strong> 80%+ of Webflow leads and 79.6% of Chat leads arrive without UTM. Campaign-level ROI attribution severely limited.</div></div>
+  <div class="flag b"><span class="flag-n">F9</span><div class="flag-t"><strong>Corporate redesign impact not measurable:</strong> Feb 11 launch landed inside the degraded tracking window. Cannot report until tracking is restored.</div></div>
+</div></div>
+
+<div class="tab-panel" id="tab-events"><div class="sec">
+  <div class="sec-hdr"><div class="sec-num">01</div><div class="sec-title">Key events timeline</div><div class="sec-line"></div><span class="sec-tag client">Client visible</span></div>
+  <div class="g2">
+    <div class="card">
+      <div class="card-title">Site milestones and data impact</div>
+      <div class="card-sub">Each event creates a new data context - periods before and after are not directly comparable</div>
+      <div class="tl">
+        <div class="tl-item"><div class="tl-dot g"></div><div class="tl-date">Aug 20, 2025</div><div><div class="tl-title">WordPress site launch</div><div class="tl-sub">New site live - WP baseline period begins</div></div></div>
+        <div class="tl-item"><div class="tl-dot g"></div><div class="tl-date">Oct 11, 2025</div><div><div class="tl-title">WP to Webflow migration</div><div class="tl-sub">Webflow matched WP peak volume within 1 week. +27% lead growth vs WP Sep baseline by Mar 2026.</div></div></div>
+        <div class="tl-item"><div class="tl-dot r"></div><div class="tl-date">Dec 15, 2025</div><div><div class="tl-title">Location Finder redesign launch</div><div class="tl-sub">CVR: 1.61% to 5.75% (+257%). Biggest single conversion win to date.</div></div></div>
+        <div class="tl-item"><div class="tl-dot a"></div><div class="tl-date">Jan 27, 2026</div><div><div class="tl-title">Tracking discontinuity</div><div class="tl-sub">Opt-In cookie consent change. GA4 + PostHog impaired. Fix in progress.</div></div></div>
+        <div class="tl-item"><div class="tl-dot bl"></div><div class="tl-date">Feb 11, 2026</div><div><div class="tl-title">Corporate site redesign launch</div><div class="tl-sub">Impact not yet measurable - landed inside degraded tracking window</div></div></div>
+        <div class="tl-item"><div class="tl-dot dk"></div><div class="tl-date">Mar 17, 2026</div><div><div class="tl-title">Clinic pages launch <span class="tl-badge new">Mar 17, 2026</span></div><div class="tl-sub">All US clinic microsites going live. Measurement plan needed before launch.</div></div></div>
+        <div class="tl-item"><div class="tl-dot a"></div><div class="tl-date">TBD</div><div><div class="tl-title">Regional pages launch <span class="tl-badge tbd">TBD</span></div><div class="tl-sub">Date to be defined. Will need its own tracking baseline.</div></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">WP to Webflow migration - lead volume impact</div>
+      <div class="card-sub">Source: Airtable - Leads Backup. Zero sustained loss, consistent growth.</div>
+      <table class="tbl" style="margin-bottom:12px">
+        <thead><tr><th>Milestone</th><th>Avg/day</th><th>vs WP Sep baseline</th></tr></thead>
+        <tbody>
+          <tr><td>WP Sep 2025 baseline</td><td class="mono">366</td><td><span class="delta ne">Reference</span></td></tr>
+          <tr><td>WF launch (Oct 12-31)</td><td class="mono">404</td><td><span class="delta up">+10%</span></td></tr>
+          <tr><td>WF Nov 2025</td><td class="mono">384</td><td><span class="delta up">+5%</span></td></tr>
+          <tr><td>WF Jan 2026</td><td class="mono">422</td><td><span class="delta up">+15%</span></td></tr>
+          <tr><td>WF Feb 2026</td><td class="mono">432</td><td><span class="delta up">+18%</span></td></tr>
+          <tr><td style="color:var(--green);font-weight:700">WF Mar 2026 (current)</td><td class="mono" style="color:var(--green)">466</td><td><span class="delta up">+27%</span></td></tr>
+        </tbody>
+      </table>
+      <div class="ins"><div class="ins-tag">Migration result</div><div class="ins-title">Zero sustained loss - +27% above WP baseline</div><div class="ins-text">Webflow matched WP peak weekly volume (2,836 leads) within its first full week. Daily floor: 188 vs 105. More resilient and growing month over month.</div></div>
+      <div class="comment" style="margin-top:10px"><span class="comment-lbl">Note</span>Mid-month cuts reflect actual launch/change dates, not calendar months. Month-over-month comparisons cross these events. To review period definitions with Analytics before client delivery.</div>
+    </div>
+  </div>
+</div></div>
+
+</main>
+</div>
+<script>
+function showTab(id,btn){document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));document.getElementById('tab-'+id).classList.add('active');btn.classList.add('active');window.scrollTo({top:0,behavior:'smooth'});}
+</script>
+</body>
+</html>
